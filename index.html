@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coach's Pro Planner | Rahiq Al Makhtum</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+   <style>
+        body { background: #0f172a; color: #f8fafc; min-height: 100vh; font-family: sans-serif; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .corner-credit {
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(148, 163, 184, 0.55);
+            margin-top: 1rem;
+        }
+        
+        /* 100% VISIBLE PDF/PRINT STYLING */
+        @media print {
+            body { background: white !important; color: black !important; padding: 10px; }
+            .no-print { display: none !important; }
+            .glass-card { border: none !important; background: white !important; box-shadow: none !important; }
+            /* Force all text to black for PDF visibility */
+            h2, h3, span, div, a { color: black !important; }
+            .text-red-600, .text-red-500, .text-error { color: black !important; font-weight: 800 !important; border-color: black !important; }
+            .text-slate-400, .text-gray-400 { color: black !important; font-weight: 600 !important; }
+            .video-link { color: blue !important; text-decoration: underline !important; font-size: 9pt !important; }
+            #routineContainer div { border: 1.5px solid black !important; margin-bottom: 15px; page-break-inside: avoid; }
+            .dev-footer { color: black !important; border-top: 1px solid black !important; margin-top: 20px; display: block !important; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-6xl mx-auto main-content">
+        <header class="text-center mb-10 no-print">
+            <h1 class="text-5xl font-black text-red-600 italic uppercase tracking-tighter">Coach's Weekly Planner</h1>
+            <p class="text-gray-400 mt-2 tracking-widest text-sm uppercase">Saturday Start • Pro Export Suite</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-4 no-print">
+                <div class="card glass-card shadow-2xl border-t-4 border-red-600">
+                    <div class="card-body p-6">
+                        <h2 class="card-title text-red-500 italic mb-4">Add Exercise</h2>
+                        
+                        <div class="space-y-4">
+                            <div class="form-control">
+                                <label class="label"><span class="label-text font-bold text-white">Select Day</span></label>
+                                <select id="daySelect" class="select select-bordered w-full">
+                                    <option value="1">Day 1 - Saturday</option>
+                                    <option value="2">Day 2 - Sunday</option>
+                                    <option value="3">Day 3 - Monday</option>
+                                    <option value="4">Day 4 - Tuesday</option>
+                                    <option value="5">Day 5 - Wednesday</option>
+                                    <option value="6">Day 6 - Thursday</option>
+                                    <option value="7">Day 7 - Friday</option>
+                                </select>
+                            </div>
+
+                            <div class="form-control">
+                                <label class="label"><span class="label-text">Muscle Group</span></label>
+                                <select id="categorySelect" class="select select-bordered w-full" onchange="updateWorkoutList()"></select>
+                            </div>
+
+                            <div class="form-control">
+                                <label class="label"><span class="label-text">Exercise</span></label>
+                                <select id="workoutSelect" class="select select-bordered w-full" disabled>
+                                    <option disabled selected>Pick Category</option>
+                                </select>
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="form-control">
+                                    <label class="label"><span class="label-text text-red-400 font-bold">Reps</span></label>
+                                    <input type="number" id="repsInput" value="12" class="input input-bordered w-full" />
+                                </div>
+                                <div class="form-control">
+                                    <label class="label"><span class="label-text text-red-400 font-bold">Sets</span></label>
+                                    <input type="number" id="setsInput" value="3" class="input input-bordered w-full" />
+                                </div>
+                            </div>
+
+                            <button onclick="addToRoutine()" class="btn btn-error w-full mt-4 font-black">Add to Plan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div class="card glass-card shadow-2xl" id="printablePlan">
+                    <div class="card-body">
+                        <h2 class="text-2xl font-black uppercase mb-6 border-b-2 border-red-600 pb-2">Weekly Workout Plan</h2>
+                        
+                        <div id="routineContainer" class="space-y-6"></div>
+                        <div id="emptyState" class="text-center py-20 text-gray-600 italic no-print">Plan is empty.</div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-8 no-print">
+                            <button onclick="clearRoutine()" class="btn btn-ghost btn-sm border border-slate-700">Clear</button>
+                            <button onclick="downloadJPG()" class="btn btn-sm btn-outline btn-secondary">JPG</button>
+                            <button onclick="downloadExcel()" class="btn btn-sm btn-outline btn-success font-bold">EXCEL</button>
+                            <button onclick="window.print()" class="btn btn-sm btn-outline btn-secondary font-bold">EXPORT PDF</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="corner-credit">
+        Developed by <strong>Rahiq Al Makhtum</strong> | 2026 | github & linkedin <strong>@thisisrahiq</strong>
+    </div>
+
+    <canvas id="exportCanvas" width="1000" height="1500" style="display:none;"></canvas>
+
+    <script>
+        const workoutData = {
+            "Fat Lose Program": ["Treadmill", "Mountain Climber", "Cycling", "Cross Train", "Dumbbell Side", "Crunch", "Leg Raise", "Plank"],
+            "Beginning Program": ["Pushup", "Seated Chest Press", "Pullover", "Lat Pulldown", "Shoulder Press", "Upright Row", "Standing Tricep Extension", "Barbell Curl", "Dumbbell Curl", "Free Squat", "Leg Press", "Forearm"],
+            "Chest": ["Bench Press", "Incline Press", "Machine Press", "Incline Dumbbell Press", "Bench Dumbbell Fly", "Cable Crossover", "Pec Deck", "Pullover", "Parallel Bar Dips"],
+            "Tricpes": ["Standing Tricep Extension", "One Arm Tricep Extension", "Tricep Lying", "Close Grip Bench Press", "Tricep Dips", "Tricep Kick Back", "Tricep Pushdown", "Rope Pushdown"],
+            "Back / LATS": ["T-Bar Row", "Lat Pulldown", "Seated Row", "Seated Low Row", "One Arm Row", "Barbell Row", "Good Morning", "Deadlift", "Chin Up"],
+            "Biceps": ["Barbell Curl", "Dumbbell Curl", "Preacher Curl", "Concentration Curl", "Hammer Curl", "S21", "Alternate Dumbbell Curl", "Incline Dumbbell Curl", "Cable Curl", "Reverse Curl"],
+            "Legs": ["Free Squat", "Squat", "Front Squat", "Super Squat", "Leg Press", "Hack Squat", "Leg Extension", "Leg Curl", "Leg Lunges", "Abductor", "Hip Thrust", "Seated Calf", "Standing Calf"],
+            "Shoulders / Traps": ["Shoulder Press", "Dumbbell Press", "Dumbbell Front Raise", "Dumbbell Side Raise", "Seated Bent Raise", "Upright Row", "Shrugs (Front/Back)", "Rear Delt Fly"]
+        };
+
+        const dayNames = { 1: "Saturday", 2: "Sunday", 3: "Monday", 4: "Tuesday", 5: "Wednesday", 6: "Thursday", 7: "Friday" };
+        let currentRoutine = [];
+
+        const catSel = document.getElementById('categorySelect');
+        catSel.innerHTML = '<option disabled selected>Select Category</option>';
+        Object.keys(workoutData).forEach(cat => { catSel.innerHTML += `<option value="${cat}">${cat}</option>`; });
+
+        function updateWorkoutList() {
+            const wSel = document.getElementById('workoutSelect');
+            wSel.innerHTML = '<option disabled selected>Choose Workout</option>';
+            wSel.disabled = false;
+            workoutData[catSel.value].forEach(ex => { wSel.innerHTML += `<option value="${ex}">${ex}</option>`; });
+        }
+
+        function addToRoutine() {
+            const wVal = document.getElementById('workoutSelect').value;
+            if (!wVal || wVal.includes("Choose")) return;
+            const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(wVal + ' exercise workout')}`;
+            currentRoutine.push({
+                day: parseInt(document.getElementById('daySelect').value),
+                name: wVal,
+                reps: document.getElementById('repsInput').value,
+                sets: document.getElementById('setsInput').value,
+                video: videoUrl
+            });
+            currentRoutine.sort((a, b) => a.day - b.day);
+            renderRoutine();
+        }
+
+        function renderRoutine() {
+            const container = document.getElementById('routineContainer');
+            const empty = document.getElementById('emptyState');
+            if (currentRoutine.length === 0) { empty.style.display = 'block'; container.innerHTML = ''; return; }
+            empty.style.display = 'none';
+
+            const daysMap = {};
+            currentRoutine.forEach(item => { if (!daysMap[item.day]) daysMap[item.day] = []; daysMap[item.day].push(item); });
+
+            let html = '';
+            for (let d = 1; d <= 7; d++) {
+                if (!daysMap[d]) continue;
+                html += `<div class="p-4 rounded bg-slate-800/40 border border-slate-700">
+                    <h3 class="text-red-500 font-black uppercase mb-3">Day ${d} - ${dayNames[d]}</h3>
+                    <div class="space-y-2">
+                        ${daysMap[d].map(item => `
+                            <div class="flex justify-between items-center text-sm border-b border-slate-700/20 pb-1">
+                                <div class="flex flex-col">
+                                    <span class="text-white font-medium">${item.name}</span>
+                                    <a href="${item.video}" target="_blank" class="text-[10px] text-blue-400 underline video-link">Watch Video</a>
+                                </div>
+                                <span class="font-bold text-slate-400">${item.reps} Reps x ${item.sets} Sets</span>
+                            </div>`).join('')}
+                    </div>
+                </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function clearRoutine() { currentRoutine = []; renderRoutine(); }
+
+        function downloadExcel() {
+            const data = currentRoutine.map(item => ({ 
+                Day: `Day ${item.day} (${dayNames[item.day]})`, 
+                Exercise: item.name, 
+                Reps: item.reps, 
+                Sets: item.sets, 
+                Dev: "Rahiq Al Makhtum | 2026 | @thisisrahiq" 
+            }));
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Plan");
+            XLSX.writeFile(workbook, "WorkoutPlan_2026.xlsx");
+        }
+
+        function downloadJPG() {
+            const canvas = document.getElementById('exportCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ef4444'; ctx.font = 'bold 45px Arial'; ctx.fillText('COACH WEEKLY PLAN', 50, 80);
+            let currentY = 160;
+            const daysMap = {};
+            currentRoutine.forEach(item => { if (!daysMap[item.day]) daysMap[item.day] = []; daysMap[item.day].push(item); });
+            for (let d = 1; d <= 7; d++) {
+                if (!daysMap[d]) continue;
+                ctx.fillStyle = '#ef4444'; ctx.font = 'bold 30px Arial'; ctx.fillText(`DAY ${d} - ${dayNames[d].toUpperCase()}`, 50, currentY);
+                currentY += 45;
+                daysMap[d].forEach(item => {
+                    ctx.fillStyle = 'white'; ctx.font = '22px Arial'; ctx.fillText(`• ${item.name}`, 70, currentY);
+                    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 20px Arial'; ctx.fillText(`${item.reps} Reps x ${item.sets} Sets`, 650, currentY);
+                    currentY += 40;
+                });
+                currentY += 35;
+            }
+            // Bottom Right JPG Credit
+            ctx.fillStyle = '#64748b'; ctx.font = '18px Arial'; ctx.textAlign = "right";
+            ctx.fillText('Developed by Rahiq Al Makhtum | 2026 | github & linkedin @thisisrahiq', canvas.width - 50, canvas.height - 50);
+            
+            const link = document.createElement('a'); link.download = 'WorkoutPlan_2026.jpg'; link.href = canvas.toDataURL('image/jpeg'); link.click();
+        }
+    </script>
+</body>
+</html>
